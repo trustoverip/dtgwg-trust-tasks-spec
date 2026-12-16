@@ -25,7 +25,7 @@ A *Trust Task document* has the following top-level members.
 | `expiresAt` | **MAY** | string (date-time) | An [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339) timestamp after which the document is no longer valid **to accept**. Where `expiresAt` is specified, the [[ref: recipient party]] **MUST** honor the expiry: a [[ref: consumer]] **MUST NOT** act upon a document for which `now ≥ expiresAt` (inclusive bound; the instant `expiresAt` is itself treated as expired). A *consumer* **MAY** apply a small clock-skew tolerance, typically ≤ 60 seconds, when evaluating this comparison. `expiresAt` bounds **acceptance**, not execution: it does not abort work already under way (see [Consumer Requirements](#consumer-requirements) item 12). See [Consumer Requirements](#consumer-requirements). |
 | `payload` | **MUST** | object | The task-specific body. Its internal structure is governed by the *Trust Task specification* identified by `type`. See [The `payload` Member](#the-payload-member). |
 | `@context` | **MAY** | string \| array \| object | If present, enables JSON-LD processing of the document. See [JSON-LD Compatibility](#json-ld-compatibility). |
-| `proof` | **MAY** | object | An optional integrity proof. See [Proof](#proof). |
+| `proof` | **MAY** | object \| array | An optional integrity proof, or a non-empty array of them (a proof set). See [Proof](#proof) and [Proof Sets](#proof-sets). |
 
 A *Trust Task document* **MAY** contain additional top-level members beyond those listed above. Member names beginning with `x-` are **RESERVED** for experimental extensions and **MUST NOT** be used in a published *Trust Task specification*.
 
@@ -188,7 +188,7 @@ A *consumer* that does not implement JSON-LD processing **MUST** ignore the `@co
 
 ### Proof
 
-A *Trust Task document* **MAY** include a `proof` member whose value is a W3C [[ref: Data Integrity Proof]] object as defined in [VC Data Integrity](https://www.w3.org/TR/vc-data-integrity/). When present, the `proof` binds the document's content to its `issuer`.
+A *Trust Task document* **MAY** include a `proof` member. Its value is either a single W3C [[ref: Data Integrity Proof]] object as defined in [VC Data Integrity](https://www.w3.org/TR/vc-data-integrity/), or a non-empty array of such objects, a *proof set* as defined in §2.1 of that specification. A proof set is governed by [Proof Sets](#proof-sets) in addition to the rules of this section, each of which applies to every member of the set. When present, the `proof` binds the document's content to its `issuer`.
 
 The choice of cryptographic suite is open beyond the baseline defined in [Cryptosuites](#cryptosuites): any Data Integrity cryptosuite **MAY** be used where the *consumer* verifies it. The `verificationMethod` of the proof **MUST** resolve to verification material controlled by the *party* identified by the document's `issuer` member (see [The `issuer` and `recipient` Members](#the-issuer-and-recipient-members)). It **MUST** also be one that *party* has authorized for the proof's `proofPurpose` ([Proof Purpose and Verification Relationship](#proof-purpose-and-verification-relationship)).
 
@@ -208,7 +208,7 @@ When `proof` is present, it covers the document with `proof` itself excluded fro
 
 **Beyond the baseline.** A *consumer* **SHOULD** also be able to verify `ecdsa-jcs-2019` ([Data Integrity ECDSA Cryptosuites](https://www.w3.org/TR/vc-di-ecdsa/)) with a P-256 key: hardware-backed signers, including platform secure enclaves, WebAuthn authenticators and many HSMs, sign only with P-256. Every other suite is agreed as above.
 
-**An unsupported suite is a failure, not an absence.** A *consumer* that does not implement the `cryptosuite` a `proof` names **MUST** reject the document with `proofInvalid` ([Consumer Requirements](#consumer-requirements) item 7). It **MUST NOT** process the document as though it carried no `proof`: a document that is required to carry a proof would otherwise be accepted on the strength of a signature nobody checked.
+**An unsupported suite is a failure, not an absence.** A *consumer* that does not implement the `cryptosuite` a `proof` names **MUST** reject the document with `proofInvalid` ([Consumer Requirements](#consumer-requirements) item 7). It **MUST NOT** process the document as though it carried no `proof`: a document that is required to carry a proof would otherwise be accepted on the strength of a signature nobody checked. The rule applies to each member of a proof set: one member in a suite the *consumer* does not implement fails the whole document, however many other members it verifies ([Proof Sets](#proof-sets)).
 
 **A specification may require a suite.** A *Trust Task specification* **MAY** require a particular suite, or a class of suites, for its documents — for example a quantum-resistant suite for evidence intended to be retained for many years, or a suite that meets a regulatory requirement. It states the requirement alongside its proof requirement ([Specification Requirements](#specification-requirements) item 8). Such a requirement narrows what the *producer* signs with; it does not relieve any *consumer* of the baseline.
 
@@ -217,6 +217,7 @@ When `proof` is present, it covers the document with `proof` itself excluded fro
 | `cryptosuite` | Algorithm | Multikey public-key header | Multibase |
 |---|---|---|---|
 | `mldsa44-jcs-2024` | ML-DSA-44 ([FIPS 204](https://csrc.nist.gov/pubs/fips/204/final)) | `mldsa-44-pub`, multicodec `0x1210` | base64url, `u` |
+| `mldsa65-jcs-2024` | ML-DSA-65 ([FIPS 204](https://csrc.nist.gov/pubs/fips/204/final)) | `mldsa-65-pub`, multicodec `0x1211` | base64url, `u` |
 | `slhdsa128-jcs-2024` | SLH-DSA-SHA2-128s ([FIPS 205](https://csrc.nist.gov/pubs/fips/205/final)) | `slhdsa-sha2-128s-pub`, multicodec `0x1220` | base64url, `u` |
 
 The JCS variants are pinned for the reason the baseline is. The draft's other suites (its RDF-canonicalized variants, FALCON-512 and SQIsign) are not pinned and are agreed like any other suite. Where the draft changes an identifier or an encoding before it is finalized, this framework adopts the new identifier as a new entry and does not reinterpret an existing one: a `proof` already produced under a pinned identifier keeps verifying under it. The framework expects to name a quantum-resistant suite in the baseline once a W3C Recommendation defines one.
@@ -228,6 +229,7 @@ The suites in this section, summarized *(non-normative)*:
 | `eddsa-jcs-2022` | Ed25519 | Baseline — every *consumer* **MUST** verify |
 | `ecdsa-jcs-2019` | P-256 | Every *consumer* **SHOULD** verify |
 | `mldsa44-jcs-2024` | ML-DSA-44 | Draft; pinned; agreed |
+| `mldsa65-jcs-2024` | ML-DSA-65 | Draft; pinned; agreed |
 | `slhdsa128-jcs-2024` | SLH-DSA-SHA2-128s | Draft; pinned; agreed |
 | any other Data Integrity suite | — | Agreed |
 
@@ -260,6 +262,69 @@ A failure under this section is a failed verification, and the *consumer* reject
 **Which purpose a producer signs with.** A *producer* **MUST** set `proofPurpose` to a relationship under which its own controller document lists the signing key. A *producer* **SHOULD** sign a *Trust Task document* with `proofPurpose` `authentication`. The proof of a *Trust Task document* shows that the *party* controlling the `issuer` identifier produced the document, whether it is a request, a response, or an instruction, and that is what the `authentication` relationship authorizes a key to show. `assertionMethod` authorizes a key to make attestations that a third party may rely on in its own right. A *producer* **SHOULD NOT** sign a *Trust Task document* with `assertionMethod` unless the governing *Trust Task specification* defines the document's proof as such an attestation ([Specification Requirements](#specification-requirements) item 8). A key an *issuer* keeps for its day-to-day operation is then never required to hold attestation authority.
 
 The rules above do not depend on which purpose a *producer* chose: a *consumer* checks the relationship the `proof` names. A *Trust Task specification* **MAY** require a particular `proofPurpose` for its documents, stating it with its proof requirement, and a *consumer* **MAY** apply such a requirement as local policy. During a migration an *issuer* can therefore list a key under both relationships, so that proofs made before and after the change both verify.
+
+#### Proof Sets
+
+A `proof` whose value is an array is a *proof set* as defined in §2.1 of [VC Data Integrity](https://www.w3.org/TR/vc-data-integrity/). It lets one document carry signatures by more than one key of its `issuer` — typically a classical signature beside a quantum-resistant one, so that the document stays protected for a *consumer* that verifies both if either algorithm is broken. A proof set **MUST** satisfy the following rules, and a *consumer* **MUST** reject with `proofInvalid` a set that does not, except where item 1 names another code:
+
+1. **Non-empty.** The array **MUST** contain at least one member, and every member **MUST** be a Data Integrity proof object. A `proof` that is an empty array, or that contains anything other than such an object, does not satisfy [Top-Level Members](#top-level-members) and is rejected with `malformedRequest`; a *consumer* **MUST NOT** process it as though the document carried no `proof`.
+2. **Independent members.** Each member is an independent proof over the same document. A member **MUST NOT** carry `previousProof` unless the governing *Trust Task specification*, or a profile the *parties* operate under, defines a proof chain for the document; a *consumer* not applying such a definition rejects a member that carries one.
+3. **One signer.** Every member **MUST** satisfy the `verificationMethod` rules of [Proof](#proof) and [Proof Purpose and Verification Relationship](#proof-purpose-and-verification-relationship): its verification method's controller is the document's `issuer`. Nothing in a set binds a signer other than the `issuer`. A proof set is not a way to carry a co-signature, an endorsement or a counterparty's acknowledgement; a specification that needs one carries it in `payload`. Every member **MUST** carry the same `proofPurpose`.
+4. **Signing input.** The signing input of each member is computed exactly as for a single proof: the document with the whole top-level `proof` member removed, canonicalized as that member's cryptosuite requires, together with that member's own proof options. No member signs another. A *consumer* verifies each member over the document as received ([Proof](#proof), "What a consumer verifies") with the whole `proof` member removed, never with the other members left in place.
+
+**Verification is all or nothing.** A *consumer* verifying a proof set **MUST** verify every member, and the document's `proof` verifies only if every member verifies. A member that fails verification, that names a cryptosuite the *consumer* does not implement ([Cryptosuites](#cryptosuites)), or that breaks a rule above fails the whole document, which the *consumer* rejects with `proofInvalid` — or with `indeterminate` where a member's verification method could not be obtained ([Standard Error Codes](#standard-error-codes)). A *consumer* **MUST NOT** accept a document on the strength of the members it verified while disregarding the rest, and **MUST NOT** remove members and verify what remains. This keeps the rule that an unsupported suite is a failure, not an absence. It also means that a *consumer* which does not implement every suite in a set refuses the document, which is why the rules for producing and accepting proof sets below tell a *producer* when to send one.
+
+**The published-algorithm rule.** Members of a set do not sign one another, so anyone who handles the document can remove a member and leave a set, or a single proof, that still verifies. Removing the quantum-resistant member of a hybrid set leaves a document protected only by its classical signature. The *published-algorithm rule* makes that removal detectable:
+
+> When the controller document of the `issuer`, as resolved to verify the `proof`, lists under the verification relationship named by the proof's `proofPurpose` a verification method whose key is of a quantum-resistant type, the `proof` **MUST** include a member made by one of those verification methods.
+
+The rule is scoped to the verification relationship the proof actually uses. A request or reply proof is signed under `authentication` ([Proof Purpose and Verification Relationship](#proof-purpose-and-verification-relationship)), so for it only a quantum-resistant key listed under `authentication` triggers the rule; one listed only under `assertionMethod` does not. A quantum-resistant type is the key type of a quantum-resistant suite, such as those listed in [Cryptosuites](#cryptosuites). The rule applies to a single proof as it does to a set: a single classical proof by an *issuer* that publishes such a key does not satisfy it. It is evaluated against the same resolution of the `issuer`'s controller document that the members are verified against, and a `proof` that does not satisfy it fails verification and is rejected with `proofInvalid`.
+
+A *consumer* **MAY** apply the published-algorithm rule as local policy. A *Trust Task specification*, or a profile or trust framework the *parties* operate under, decides whether the rule is one its *consumers* **MUST** apply or **MAY** apply, and states which alongside its proof requirement ([Specification Requirements](#specification-requirements) item 8). The rule adds no document member: the key an *issuer* publishes is its commitment to sign with it.
+
+**Responses, refusals and errors.** The rules of this section apply to the `proof` of every *Trust Task document*, whatever its variant: a request, a success `#response` (one that reports a refusal included), a `trust-task-next-step`, an [[ref: error response]], and a control document and its response. A *consumer* of a reply applies them, and the published-algorithm rule where it applies, against the reply's `issuer`.
+
+**Producing and accepting proof sets.** A *producer* **SHOULD** emit a proof set only to a *recipient* it knows accepts one — for example because the governing *Trust Task specification* or the *parties*' trust framework calls for sets, because the *recipient* has declared a cryptographic posture that includes them, or because the *parties* have negotiated the capability — and **SHOULD** otherwise emit a single proof. That a *recipient* publishes keys of every suite in a set shows that it can verify each suite ([Cryptosuites](#cryptosuites), "Choosing a suite", item 3), not that it accepts an array. A *consumer* **SHOULD** accept both forms.
+
+*This paragraph is non-normative.* A single-proof document remains valid, and every rule that applied to it applies unchanged: proof sets add an alternative and take nothing away. Existing documents keep verifying, and an existing implementation is unaffected until it chooses to emit sets or meets a peer that sends them. A deployment typically moves in the order of [Migrating Between Versions](#migrating-between-versions): *consumers* first accept sets; an *issuer* then publishes its quantum-resistant key and signs sets for the *recipients* known to accept them, keeping single proofs for the rest; and a specification or *consumer* turns on the published-algorithm rule once its *issuers* sign sets. Because the rule binds from the moment the key is published, an *issuer* publishes a quantum-resistant key under a relationship only when it is ready to include a proof by that key in what it signs under that relationship for *consumers* that apply the rule.
+
+> **Example 2a — A proof set: Ed25519 beside ML-DSA-65** *(non-normative)*
+>
+> ```json
+> {
+>   "id": "9b2e7f14-3c5a-4e8d-a1f6-0d4b8c2e9a73",
+>   "type": "https://trusttasks.org/spec/acl/change-role/0.1",
+>   "issuer": "did:web:org.example",
+>   "recipient": "did:web:maintainer.example",
+>   "issuedAt": "2026-06-10T14:00:00Z",
+>   "expiresAt": "2026-06-11T14:00:00Z",
+>   "payload": {
+>     "subject": "did:web:bob.example",
+>     "fromRole": "member",
+>     "toRole": "moderator"
+>   },
+>   "proof": [
+>     {
+>       "type": "DataIntegrityProof",
+>       "cryptosuite": "eddsa-jcs-2022",
+>       "verificationMethod": "did:web:org.example#key-1",
+>       "created": "2026-06-10T14:00:00Z",
+>       "proofPurpose": "authentication",
+>       "proofValue": "z5xy..."
+>     },
+>     {
+>       "type": "DataIntegrityProof",
+>       "cryptosuite": "mldsa65-jcs-2024",
+>       "verificationMethod": "did:web:org.example#key-pq-1",
+>       "created": "2026-06-10T14:00:00Z",
+>       "proofPurpose": "authentication",
+>       "proofValue": "u8Rk..."
+>     }
+>   ]
+> }
+> ```
+>
+> Both members are made by keys of the `issuer`, `did:web:org.example`, listed under its `authentication` relationship, and each signs the document with the whole `proof` array removed. A *consumer* that verifies both suites accepts the document only if both verify. A *consumer* that verifies only `eddsa-jcs-2022` rejects it with `proofInvalid`, which is why the *producer* sends a set only to a *recipient* known to accept one. A *consumer* applying the published-algorithm rule rejects the same document with the second member removed, because `#key-pq-1` is published under `authentication`.
 
 ### The `issuer` and `recipient` Members
 
@@ -1014,7 +1079,7 @@ A *conforming consumer* **MUST**:
 4. Honor the document's expiry where present: if `expiresAt` is set and `now ≥ expiresAt` relative to the *consumer*'s clock (with the optional skew tolerance permitted in [Top-Level Members](#top-level-members)), treat the document as expired and not act upon it. This is an **acceptance** bound: it governs whether the *consumer* may begin, and does not by itself require it to abandon execution already under way (see item 12).
 5. Reject any document whose `recipient` member is set and does not identify the *consumer*'s own party. Where the *Trust Task specification* declares `recipient` as **REQUIRED** (see [Specification Requirements](#specification-requirements) item 5), reject any document lacking an in-band `recipient` with `malformedRequest`.
 6. Reject any document for which an in-band `issuer` or `recipient` member is inconsistent with an authenticated identity derived from the transport for the same party.
-7. If the document carries a `proof` member, verify it per [Proof](#proof) against the in-band `issuer` and reject the document with `proofInvalid` on verification failure. Independently, if the *Trust Task specification* identified by `type` declares `proof` as **REQUIRED** (see [Specification Requirements](#specification-requirements) item 8) and no `proof` is present, reject the document with `proofRequired`.
+7. If the document carries a `proof` member, verify it per [Proof](#proof) against the in-band `issuer` — every member, where it is a proof set ([Proof Sets](#proof-sets)) — and reject the document with `proofInvalid` on verification failure. Independently, if the *Trust Task specification* identified by `type` declares `proof` as **REQUIRED** (see [Specification Requirements](#specification-requirements) item 8) and no `proof` is present, reject the document with `proofRequired`.
 8. If the document carries a `proof` member and no in-band `recipient`, and the *Trust Task specification* identified by `type` is **not** a *bearer specification* ([Bearer Specifications](#bearer-specifications)), reject the document with `malformedRequest`. This enforces the [Audience Binding](#audience-binding) rule.
 9. Not grant any authority on the basis of a `ceremony` member. Membership of an [[ref: enactment]] is an assertion by the document's *issuer*, not a verified fact, and every authorization decision **MUST** be reached under item 10 below exactly as for a document carrying no such member. See [Membership Is a Claim, Not a Permission](#membership-is-a-claim-not-a-permission). A *consumer* that does not implement ceremonies applies the unrecognized-member rule below and forgoes nothing by doing so.
 10. Not treat identity or document-proof validation as authorization. Successful validation of a [[ref: VID]], `issuer`, `recipient`, transport-derived identity, or `proof` establishes **who** made the assertion and that the document reached the *consumer* unaltered. It **MUST NOT**, by itself, be treated as establishing that the *producer* is authorized to request the outcome the [[ref: Trust Task]] describes, or that the *consumer* is authorized to perform it. Before executing a *Trust Task*, a *consumer* **MUST** evaluate whatever authorization requirements apply under the *Trust Task specification* identified by the document's `type`, the *consumer*'s own policy, and the trust or governance framework it operates under.
@@ -1098,7 +1163,7 @@ A *conforming Trust Task specification* **MUST** declare each of the following. 
    4. States how unrecognized payload members are treated — by specifying `additionalProperties` explicitly as `false`, by specifying `unevaluatedProperties` as `false`, or with an accompanying prose statement. A schema assembled by `allOf` over a *shared schema component* ([Shared Schema Components](#shared-schema-components)) **MUST** use `unevaluatedProperties`: `additionalProperties` is evaluated by each subschema against the whole instance and cannot see members a sibling subschema matched, so it rejects the composing schema's own members. For the same reason a shared component intended for composition **SHOULD** leave itself open and let the consuming schema close the result.
    5. Is served at its *Type URI* under content negotiation for `application/schema+json`, where the *Type URI*'s scheme is `https`; otherwise it is distributed out of band ([Private and Unpublished Trust Task Specifications](#private-and-unpublished-trust-task-specifications) item 4).
    6. Where the specification defines a success-response document (per [Request and Response Variants](#request-and-response-variants)), the schema **MUST** contain a sub-schema reachable via `$anchor: "response"` describing the response document's `payload`; the top-level schema (or the sub-schema reachable via `$anchor: "request"`) describes the request document's `payload`. A *consumer* receiving a document whose `type` carries `#response` resolves the response sub-schema from the schema of the bare *Type URI* (however obtained) and follows the `response` anchor. Where the specification defines no success-response document, the schema **MUST NOT** declare a `response` anchor; such tasks are fire-and-forget at the application layer (failures are still reported via `trust-task-error` per [Error Responses](#error-responses)).
-8. **Proof requirement** — an explicit statement of whether the `proof` member is **OPTIONAL**, **RECOMMENDED**, or **REQUIRED**, together with a brief rationale referencing the threat model addressed (for example, tampering by intermediaries, replay, repudiation by the *producer*, or reliance by third parties beyond the original *consumer*). The declared requirement **MUST NOT** be weaker than the default applicable under [When to Include a Proof](#when-to-include-a-proof). The specification **MAY** also require a particular cryptosuite, or a class of cryptosuites, for its proofs ([Cryptosuites](#cryptosuites)).
+8. **Proof requirement** — an explicit statement of whether the `proof` member is **OPTIONAL**, **RECOMMENDED**, or **REQUIRED**, together with a brief rationale referencing the threat model addressed (for example, tampering by intermediaries, replay, repudiation by the *producer*, or reliance by third parties beyond the original *consumer*). The declared requirement **MUST NOT** be weaker than the default applicable under [When to Include a Proof](#when-to-include-a-proof). The specification **MAY** also require a particular cryptosuite, or a class of cryptosuites, for its proofs ([Cryptosuites](#cryptosuites)), and **MAY** state whether its *consumers* **MUST** or **MAY** apply the published-algorithm rule of [Proof Sets](#proof-sets).
 
     The statement takes one of two forms. A specification **MAY** declare a **single** requirement applying to every document variant, or it **MAY** declare **per-variant** requirements for the *request* and the *response* separately. The per-variant form exists because the two are relied upon differently: a response retained as evidence by a party outside the original exchange can require a proof where the request that triggered it does not, and the reverse is equally common — a request that destroys state needs to be attributable while the acknowledgement it returns protects nothing. A single value forces the stricter of the two onto both, overstating the requirement on whichever variant needs it less. Where a specification declares no requirement for the *response*, the *request*'s applies to it, so an omission can never weaken a variant.
 
@@ -1703,6 +1768,7 @@ A `proof`'s `cryptosuite` is chosen by the *producer* and is not negotiated ([Cr
 
 * **Substituting the proof.** A Data Integrity proof signs its own options, `cryptosuite` included, together with the document, so an intermediary that rewrites `cryptosuite` invalidates the proof rather than weakening it. Replacing the `proof` with one in a suite the *consumer* does not implement gains nothing either: the *consumer* rejects the document with `proofInvalid` and does not treat it as unsigned. Removing the `proof` is stopped only where a proof is required ([When to Include a Proof](#when-to-include-a-proof), [Consumer Requirements](#consumer-requirements) item 7); where a specification declares `proof` **OPTIONAL**, removal leaves a conforming unsigned document.
 * **A weaker key the issuer also controls.** An *issuer* whose *VID* resolves to keys of several types can be impersonated through the weakest of them once that key or its algorithm is broken — the case a specification's requirement of a quantum-resistant suite exists for ([Specification Requirements](#specification-requirements) item 8). Such a requirement protects a document only where the *consumer* checks the proof's suite against it; a *consumer* that accepts any suite the *issuer*'s keys support accepts the forgery. Retiring a broken key type from the *VID* is the *issuer*'s remedy, and checking the suite is the *consumer*'s.
+* **Stripping a member of a proof set.** The members of a proof set do not sign one another ([Proof Sets](#proof-sets)), so an intermediary can remove one and leave a `proof` that still verifies — removing the quantum-resistant member of a hybrid set leaves only the classical signature. All-or-nothing verification does not detect this, since every member that remains is valid. The published-algorithm rule does: a *consumer* that applies it refuses a `proof` lacking a member by the quantum-resistant key the *issuer* publishes under the relationship used. Without the rule, a set protects a *consumer* that verifies it as received, not one that receives it stripped.
 * **The consumer's own floor.** The baseline obliges a *consumer* to be able to verify `eddsa-jcs-2022`, not to accept every suite it can verify. A *consumer* may refuse, with `proofInvalid`, a suite its own policy no longer considers sound.
 
 ### Stripping a Criticality Marking
