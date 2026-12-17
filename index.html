@@ -1974,6 +1974,11 @@ urn:example:tasks:spec:&lt;slug-segments&gt;:&lt;MAJOR.MINOR&gt;
 <p>A <em>recipient party</em> <strong>MUST NOT</strong> report failure by emitting a <code>#response</code>-variant document of the originating spec, nor success by emitting a <code>trust-task-error</code> document. The two reply types are not interchangeable.</p>
 <p><strong>A decision is not a failure.</strong> Some tasks exist to produce a decision: to admit or refuse a join request, to accept, counter or reject a proposed agreement, to answer whether an entity is authorized for an action. For such a task every decision it can produce, a negative one included, is the task’s <strong>outcome</strong>, and is reported in the success response. “Failure” in the rule above means the task was <strong>not performed</strong>: the document did not validate, the requesting <em>party</em> may not invoke the task (<code>permissionDenied</code>), or the <em>recipient party</em> could not complete it. The distinction is the one <a href="#consumer-requirements">Consumer Requirements</a> item 10 draws between whether a <em>party</em> may ask and what the answer is: <code>permissionDenied</code> says the requester may not ask, and a refusal carried in the success response says it asked and the answer is no. A signed negative decision is then evidence of the same kind as a signed positive one, which a relying party can retain and cite (<a href="#binding-a-citation-to-the-document-it-names">Binding a Citation to the Document It Names</a>), and a <em>producer</em> never has to read a decision out of an error code it may not recognize.</p>
 <p>Accordingly, a <em>Trust Task specification</em> whose task produces a decision <strong>SHOULD</strong> define every decision it can produce in its success-response schema, and <strong>SHOULD NOT</strong> declare a task-specific error code (<a href="#extension-by-individual-trust-task-specifications">Extension by Individual Trust Task Specifications</a>) whose meaning is one of those decisions. A <em>recipient party</em> reports a decision in the form its specification defines.</p>
+<p><strong>A task that puts no decision on the wire.</strong> A <em>Trust Task specification</em> <strong>MAY</strong> declare that its task reports no decision to the <em>producer</em>. Such a task is a fire-and-forget task: the specification declares no response sub-schema (<a href="#specification-requirements">Specification Requirements</a> item 7.6), and a delivery is answered at most by the empty acknowledgement of <a href="#acknowledging-a-fire-and-forget-task">Acknowledging a Fire-and-Forget Task</a>, which carries no verdict. The specification <strong>MUST</strong> state that it makes this declaration, and <strong>MUST</strong> state which <em>error responses</em> it still sends: those reporting that the task was not performed, such as <code>malformedRequest</code>, <code>unsupportedType</code>, <code>unsupportedVersion</code>, <code>proofInvalid</code> and <code>unavailable</code>. A decision that is not sent is then a property of the task, declared where a reader can find it, and not a required reply suppressed. Nothing in this framework obliges a specification to send a decision.</p>
+<p><strong>A block answered as acceptance.</strong> A <em>Trust Task specification</em> that declares it puts no decision on the wire <strong>MAY</strong> require that a refusal on account of a block, meaning the <em>consumer</em>’s standing decision not to act on documents from that requester, is answered as an accepted document would be. The <em>consumer</em> then <strong>MUST NOT</strong> send <code>permissionDenied</code> or any other <em>error response</em> that makes the block observable, and still sends the <em>error responses</em> the specification lists for a task not performed. A specification whose task defines a success response <strong>MUST NOT</strong> make this requirement. There, a document answered as an accepted one would be receives a success response, and a success response is <a class="term-reference" href="#term:outcome-evidence">outcome evidence</a>: the blocked requester would hold a citable decision for a task that never ran.</p>
+<blockquote>
+<p><em>This note is non-normative.</em> “Answered as an accepted document would be” means the reply is the same. It does not cover timing or other side channels, which a specification that relies on the block staying unobservable addresses itself.</p>
+</blockquote>
 <h3 id="the-trust-task-error-specification" tabindex="-1"><a class="toc-anchor d-print-none" href="#the-trust-task-error-specification">§</a> The trust-task-error Specification</h3>
 <p>The framework reserves the slug <code>trust-task-error</code> for the error-response <em>Trust Task specification</em> at:</p>
 <pre><code>https://trusttasks.org/spec/trust-task-error/&lt;MAJOR.MINOR&gt;
@@ -3122,15 +3127,15 @@ This work is licensed under a Creative Commons Attribution 4.0 International Lic
                 </div>
             </div>
             <hr id="external-ref-changes-divider" style="display: none;">
-            <p class="d-none ps-3 pe-3" id="w3c-state">W3C Recommendation, 16 December 2026</p>
+            <p class="d-none ps-3 pe-3" id="w3c-state">W3C Recommendation, 17 December 2026</p>
             <!-- Build Information Section -->
             <div class="ps-3 pe-3">
                 <p class="mb-2 fw-bold">Build Information:</p>
                 <div id="build-info" class="small text-muted">
                     <div class="d-flex align-items-center mb-1">
                         <i class="bi bi-calendar-event me-2" aria-hidden="true"></i>
-                        <time class="timestamp" datetime="2026-12-16T14:44:28.110Z">
-                            Generated: 2026-12-16T14:44:28.110Z
+                        <time class="timestamp" datetime="2026-12-17T14:11:21.290Z">
+                            Generated: 2026-12-17T14:11:21.290Z
                         </time>
                     </div>
                     <div class="d-flex align-items-center mb-1">
