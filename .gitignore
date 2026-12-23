@@ -27,6 +27,10 @@ node_modules/
 
 # Environment / secrets
 .env*
+.env
+.env.*
+# .env.example is a tracked template.
+!.env.example
 
 # Test coverage
 coverage/

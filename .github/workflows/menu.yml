@@ -95,7 +95,7 @@ jobs:
               FREEZE_LABEL="${{ github.event.inputs.freeze_label }}" npm run freeze
               ;;
             custom-update)
-              npm run custom-update
+              npm run custom-update -- --yes
               ;;
             collectExternalReferences)
               npm run collectExternalReferences
