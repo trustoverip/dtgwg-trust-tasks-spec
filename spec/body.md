@@ -64,34 +64,6 @@ The `id` member's value **MUST** be a string that is globally unique to this ins
 
 The `id` is opaque to the framework. Resolvability of the `id` (the ability to dereference it back to the document) is not required. Where resolvability is needed for a particular use case, an individual *Trust Task specification* or transport binding **MAY** require a more specific form (for example, a DID URL).
 
-### The `idempotencyKey` Member
-
-The `id` names one document; the `idempotencyKey` names one logical operation. The two differ whenever an operation takes more than one document to deliver. A *producer* that must deliver a request again in a new document — because the first went stale before it reached the *consumer*, was refused as outside the *consumer*'s acceptance window, or was held by an intermediary past it — issues that document under a fresh `id` ([Retry Semantics](#retry-semantics)), and [Consumer Requirements](#consumer-requirements) item 11, keyed by `id`, cannot recognize it as the same operation. The [[ref: idempotency key]] is what the new document carries unchanged so that the *consumer* can.
-
-The member has meaning only in a document whose *Trust Task specification* targets framework version 0.8.0 or later ([Specification Requirements](#specification-requirements) item 3). In any other document it is an unrecognized member, which a *consumer* preserves and does not act upon ([Consumer Requirements](#consumer-requirements)).
-
-**Form.** The value **MUST** be a string of 1 to 256 bytes of printable ASCII (U+0021 to U+007E inclusive), and **MUST NOT** contain whitespace or control characters. This is the bound of `id`, for the same reason: a *consumer* keys a record by the value. UUIDv4 [RFC 9562](https://www.rfc-editor.org/rfc/rfc9562) is **RECOMMENDED**. The key is opaque to the framework, and a *consumer* **MUST NOT** derive anything from its form.
-
-**Scope.** A key is scoped to three values:
-
-1. the *issuer* — the `issuer` member, or where it is absent the transport-authenticated identity of the *producer*, established under [Precedence of In-Band over Transport-Derived Identity](#precedence-of-in-band-over-transport-derived-identity) and [Consumer Requirements](#consumer-requirements) items 6 and 7;
-2. the operation — the document's `type` with its `<MAJOR.MINOR>` segment and any fragment removed, so that one scope spans every version of one *Trust Task specification*; and
-3. the *recipient* — the [[ref: party]] on whose behalf the *consumer* acts.
-
-The same value in another scope is an unrelated key. In particular, a *consumer* **MUST** treat a key presented by one *issuer* as unrelated to the same value presented by another, and **MUST NOT** reveal, in anything it returns, that the value exists in another *issuer*'s scope. A *Trust Task specification* **MAY** scope its keys otherwise — for example to an originating *party* named in its `payload`, where documents are relayed on that party's behalf by several *issuers*. A specification that does so **MUST** state the scope in its prose, and the *party* that takes the *issuer*'s place **MUST** be one whose identity the *consumer* authenticates.
-
-**Same request.** Two documents under one scoped key make the **same request** when they are identical under [RFC 8785](https://www.rfc-editor.org/rfc/rfc8785) canonicalization once their `id`, `issuedAt`, `expiresAt`, and `proof` members are removed. Those four members are the ones a new document for the same operation legitimately changes. Any other difference — in `payload`, in `threadId`, in `ceremony`, in `ext`, or in any other member — makes the documents **different requests**, which [Consumer Requirements](#consumer-requirements) item 14 refuses under a key already bound.
-
-**Producer obligations.** A *producer* that sets `idempotencyKey`:
-
-1. **MUST** mint a fresh key for each logical operation, and **MUST NOT** carry a key it has used before on a document making a different request.
-2. **MUST** carry the same key on every document it issues as an attempt at that operation. A client that builds a fresh document for each attempt **MUST** take the key from its caller, or hold it across attempts, rather than mint one per attempt; a key minted per attempt makes each attempt a new operation.
-3. **MUST** use a fresh key where it intends the operation to be performed a second time.
-
-A *producer* **SHOULD** set `idempotencyKey` on every document of a task whose retry class is `duplicating` ([Specification Requirements](#specification-requirements) item 25), and **MUST NOT** deliver such a task again in a new document unless the original carried a key ([Retry Semantics](#retry-semantics)). For such a task, a new document without the original's key is a second request, and its delivery is a second performance.
-
-The key does not replace the `id`. Every document still carries its own `id`, and item 11 still applies to each document by its `id`. The key adds a second, wider record that spans the documents of one operation.
-
 ### The `type` Member
 
 The `type` member's value **MUST** be a *Type URI* in the form defined in [Type URI](#type-uri). The version of the *Trust Task specification* a document conforms to is conveyed by the trailing `<MAJOR.MINOR>` segment of this URI; no separate version member is carried in the document.
@@ -789,6 +761,34 @@ Different purposes therefore pass through the same gates with very different rul
 Changing a community's rules means changing the policy for a purpose. No *Trust Task specification*, document format or [[ref: transport binding]] changes, and a *producer* still receives the same reply for each verdict. In the other direction, a *Trust Task specification* needs no knowledge of the policies that will decide it: it states the authorization evidence its task requires (item 15), and each *consumer*'s policy decides what that evidence suffices for. A policy, for its part, needs no knowledge of the transport, because it sees only facts.
 
 A [[ref: ceremony definition]] ([Ceremony Namespace](#ceremony-namespace)) is where a community can publish how a purpose is conducted: what is gathered, which policy decides, and which effects follow. Its vocabulary remains out of scope for this revision. The gates above are what such a definition describes, and its `definitionDigest` fixes the version a step was conducted under.
+
+### The `idempotencyKey` Member
+
+The `id` names one document; the `idempotencyKey` names one logical operation. The two differ whenever an operation takes more than one document to deliver. A *producer* that must deliver a request again in a new document — because the first went stale before it reached the *consumer*, was refused as outside the *consumer*'s acceptance window, or was held by an intermediary past it — issues that document under a fresh `id` ([Retry Semantics](#retry-semantics)), and [Consumer Requirements](#consumer-requirements) item 11, keyed by `id`, cannot recognize it as the same operation. The [[ref: idempotency key]] is what the new document carries unchanged so that the *consumer* can.
+
+The member has meaning only in a document whose *Trust Task specification* targets framework version 0.8.0 or later ([Specification Requirements](#specification-requirements) item 3). In any other document it is an unrecognized member, which a *consumer* preserves and does not act upon ([Consumer Requirements](#consumer-requirements)).
+
+**Form.** The value **MUST** be a string of 1 to 256 bytes of printable ASCII (U+0021 to U+007E inclusive), and **MUST NOT** contain whitespace or control characters. This is the bound of `id`, for the same reason: a *consumer* keys a record by the value. UUIDv4 [RFC 9562](https://www.rfc-editor.org/rfc/rfc9562) is **RECOMMENDED**. The key is opaque to the framework, and a *consumer* **MUST NOT** derive anything from its form.
+
+**Scope.** A key is scoped to three values:
+
+1. the *issuer* — the `issuer` member, or where it is absent the transport-authenticated identity of the *producer*, established under [Precedence of In-Band over Transport-Derived Identity](#precedence-of-in-band-over-transport-derived-identity) and [Consumer Requirements](#consumer-requirements) items 6 and 7;
+2. the operation — the document's `type` with its `<MAJOR.MINOR>` segment and any fragment removed, so that one scope spans every version of one *Trust Task specification*; and
+3. the *recipient* — the [[ref: party]] on whose behalf the *consumer* acts.
+
+The same value in another scope is an unrelated key. In particular, a *consumer* **MUST** treat a key presented by one *issuer* as unrelated to the same value presented by another, and **MUST NOT** reveal, in anything it returns, that the value exists in another *issuer*'s scope. A *Trust Task specification* **MAY** scope its keys otherwise — for example to an originating *party* named in its `payload`, where documents are relayed on that party's behalf by several *issuers*. A specification that does so **MUST** state the scope in its prose, and the *party* that takes the *issuer*'s place **MUST** be one whose identity the *consumer* authenticates.
+
+**Same request.** Two documents under one scoped key make the **same request** when they are identical under [RFC 8785](https://www.rfc-editor.org/rfc/rfc8785) canonicalization once their `id`, `issuedAt`, `expiresAt`, and `proof` members are removed. Those four members are the ones a new document for the same operation legitimately changes. Any other difference — in `payload`, in `threadId`, in `ceremony`, in `ext`, or in any other member — makes the documents **different requests**, which [Consumer Requirements](#consumer-requirements) item 14 refuses under a key already bound.
+
+**Producer obligations.** A *producer* that sets `idempotencyKey`:
+
+1. **MUST** mint a fresh key for each logical operation, and **MUST NOT** carry a key it has used before on a document making a different request.
+2. **MUST** carry the same key on every document it issues as an attempt at that operation. A client that builds a fresh document for each attempt **MUST** take the key from its caller, or hold it across attempts, rather than mint one per attempt; a key minted per attempt makes each attempt a new operation.
+3. **MUST** use a fresh key where it intends the operation to be performed a second time.
+
+A *producer* **SHOULD** set `idempotencyKey` on every document of a task whose retry class is `duplicating` ([Specification Requirements](#specification-requirements) item 25), and **MUST NOT** deliver such a task again in a new document unless the original carried a key ([Retry Semantics](#retry-semantics)). For such a task, a new document without the original's key is a second request, and its delivery is a second performance.
+
+The key does not replace the `id`. Every document still carries its own `id`, and item 11 still applies to each document by its `id`. The key adds a second, wider record that spans the documents of one operation.
 
 ## Versioning
 
