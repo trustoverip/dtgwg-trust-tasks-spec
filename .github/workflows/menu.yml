@@ -44,7 +44,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '20'
+          node-version: '24'
 
       - name: Extract output_path from JSON
         id: extract-output
@@ -66,6 +66,9 @@ jobs:
       - name: Run selected script
         env:
           MY_PAT: ${{ secrets.MY_PAT }} # Make the secret available as an env var
+          # Free-form input: bind it here, because interpolating it into the script
+          # would let a label run shell commands.
+          FREEZE_LABEL_INPUT: ${{ github.event.inputs.freeze_label }}
         run: |
           case "${{ github.event.inputs.action_type }}" in
             render)
@@ -92,7 +95,7 @@ jobs:
               # snapshots/ to the main branch, which triggers
               # render-and-deploy.yml to deploy the full spec (including versions).
               npm run collectExternalReferences
-              FREEZE_LABEL="${{ github.event.inputs.freeze_label }}" npm run freeze
+              FREEZE_LABEL="$FREEZE_LABEL_INPUT" npm run freeze
               ;;
             custom-update)
               npm run custom-update -- --yes
