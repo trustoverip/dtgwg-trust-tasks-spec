@@ -2866,7 +2866,7 @@ urn:example:tasks:binding:&lt;slug-segments&gt;:&lt;MAJOR.MINOR&gt;
 </code></pre>
 <p>This document carries a <code>proof</code> member because the specification declares <code>proof</code> as <strong>REQUIRED</strong> in <a href="#front-matter">Front Matter</a>. A <a class="term-reference" href="#term:consumer">consumer</a>:</p>
 <ol>
-<li>Matches the document’s <code>type</code> against the <em>Type URIs</em> it supports, dereferencing it where needed, to learn the <em>target framework version</em> (<code>0.8.0</code>), and fetches the framework schema at <code>https://trusttasks.org/spec/trust-task/0.7.0</code>. The outer document structure is validated against it.</li>
+<li>Matches the document’s <code>type</code> against the <em>Type URIs</em> it supports, dereferencing it where needed, to learn the <em>target framework version</em> (<code>0.8.0</code>), and fetches the framework schema at <code>https://trusttasks.org/spec/trust-task/0.8.0</code>. The outer document structure is validated against it.</li>
 <li>Fetches the payload schema at the same <code>type</code> URI under content negotiation for <code>application/schema+json</code>. The <code>payload</code> is validated against it.</li>
 <li>Verifies the <code>proof</code> per <a href="#proof">Proof</a> against the <em>VID</em> in <code>issuer</code>.</li>
 <li>Confirms <code>recipient</code> matches the consumer’s own <em>VID</em>, and that <code>issuedAt</code> does not lie in the consumer’s own future beyond its skew tolerance. This document declares no <code>expiresAt</code>; where one is present it is checked here too.</li>
@@ -3249,8 +3249,8 @@ This work is licensed under a Creative Commons Attribution 4.0 International Lic
                 <div id="build-info" class="small text-muted">
                     <div class="d-flex align-items-center mb-1">
                         <i class="bi bi-calendar-event me-2" aria-hidden="true"></i>
-                        <time class="timestamp" datetime="2026-12-23T13:41:24.478Z">
-                            Generated: 2026-12-23T13:41:24.478Z
+                        <time class="timestamp" datetime="2026-12-23T15:26:50.233Z">
+                            Generated: 2026-12-23T15:26:50.233Z
                         </time>
                     </div>
                     <div class="d-flex align-items-center mb-1">
