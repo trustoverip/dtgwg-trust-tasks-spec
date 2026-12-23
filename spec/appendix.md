@@ -13,7 +13,7 @@ This appendix shows the elements an individual [[ref: Trust Task specification]]
 | Slug | `acl/change-role` |
 | Version | `0.1` |
 | [[ref: Type URI]] | `https://trusttasks.org/spec/acl/change-role/0.1` |
-| Target framework version | `0.7.0` |
+| Target framework version | `0.8.0` |
 | Maturity level | `draft` |
 | `issuer` party | The changing authority. **REQUIRED**. No [[ref: VID]] scheme restriction is declared. `identifierScope: pairwise`. |
 | `recipient` party | The ACL maintainer. **REQUIRED**. No *VID* scheme restriction is declared. `identifierScope: pairwise`. |
@@ -23,6 +23,8 @@ This appendix shows the elements an individual [[ref: Trust Task specification]]
 | Side effects | `mutating` — reassigns a subject's role in the ACL; recoverable by changing it back. |
 | Exposure | `discloses: none`, `actsAsSubject: false`, `ingests: personal`. Rationale: the request names the subject by *VID* and may carry a free-text `reason` about them. |
 | Retention | `durable`. Rationale: the maintainer keeps the change, and the signed request that made it, as the audit record of who changed the subject's role; that audit is what the proof requirement exists for. |
+| Delivery | `synchronous` — the changing authority waits for the maintainer's response. |
+| Retry class | `harmless` — the change sets the subject's role, so a repeat leaves the role as the first left it; the optimistic check against `fromRole` refuses a repeat after the role has moved on. No `idempotencyKey` is required. |
 | Subject path | `/subject` |
 | JSON-LD `@context` | Not published at this version. |
 
@@ -64,7 +66,7 @@ Served at the *Type URI* under content negotiation for `application/schema+json`
       "description": "Optional human-readable rationale."
     },
     "ext": {
-      "$ref": "../../../_framework/0.7/framework.schema.json#/$defs/Ext",
+      "$ref": "../../../_framework/0.8/framework.schema.json#/$defs/Ext",
       "description": "Ecosystem-defined extension members per the framework's ext rules."
     }
   },
@@ -82,7 +84,7 @@ Served at the *Type URI* under content negotiation for `application/schema+json`
           "$ref": "../../_shared/0.1/acl-entry.schema.json#/$defs/AclEntry"
         },
         "ext": {
-          "$ref": "../../../_framework/0.7/framework.schema.json#/$defs/Ext",
+          "$ref": "../../../_framework/0.8/framework.schema.json#/$defs/Ext",
           "description": "Ecosystem-defined extension members per the framework's ext rules."
         }
       }
@@ -142,7 +144,7 @@ Both codes are namespaced under the emitting specification's own slug, per rule 
 
 This document carries a `proof` member because the specification declares `proof` as **REQUIRED** in [Front Matter](#front-matter). A [[ref: consumer]]:
 
-1. Matches the document's `type` against the *Type URIs* it supports, dereferencing it where needed, to learn the *target framework version* (`0.7.0`), and fetches the framework schema at `https://trusttasks.org/spec/trust-task/0.7.0`. The outer document structure is validated against it.
+1. Matches the document's `type` against the *Type URIs* it supports, dereferencing it where needed, to learn the *target framework version* (`0.8.0`), and fetches the framework schema at `https://trusttasks.org/spec/trust-task/0.7.0`. The outer document structure is validated against it.
 2. Fetches the payload schema at the same `type` URI under content negotiation for `application/schema+json`. The `payload` is validated against it.
 3. Verifies the `proof` per [Proof](#proof) against the *VID* in `issuer`.
 4. Confirms `recipient` matches the consumer's own *VID*, and that `issuedAt` does not lie in the consumer's own future beyond its skew tolerance. This document declares no `expiresAt`; where one is present it is checked here too.
@@ -154,6 +156,26 @@ If any step fails, the *consumer* returns an [[ref: error response]] per [Error 
 ### Appendix B: Changelog
 
 *This appendix is informative.*
+
+#### Framework version 0.8.0
+
+This revision is **additive**. Every document conforming to 0.7.0 still conforms. A document gains one optional top-level member, `idempotencyKey`, and the standard error codes gain `idempotencyKeyReused` and `idempotencyOutcomeUnknown`. A *Trust Task specification* gains two optional front-matter declarations, `delivery` and `retryClass`, each with a stated default. The new obligations bind only where a specification targets 0.8.0: there a *consumer* must honor `idempotencyKey` for a task whose retry class is `duplicating`, which an undeclared task is, and every *consumer* must recognize the two new codes. The changes were driven by the operations requirements of the Verifiable Trust Infrastructure specification (its retry, idempotency, replay and delivery-mode requirements), which a task definition had no standard way to carry.
+
+* **The idempotency key ([The `idempotencyKey` Member](#the-idempotencykey-member), [Consumer Requirements](#consumer-requirements) item 14).** Item 11 keys duplicate execution by `id`, so it recognizes one document delivered twice and not one operation delivered in two documents. A *producer* whose request went stale on the way therefore had no safe way to deliver it again: a re-stamped document under the old `id` is refused with `idConflict`, and a new document under a fresh `id` is performed a second time. Idempotency was left task-specific, with no standard member. The new `idempotencyKey` names the operation across every document that requests it. It is scoped to the *issuer*, the operation (the *Type URI* without its version or fragment), and the *recipient*; a specification may scope it otherwise, for example to an originator in its payload, and must say so. Two documents under one key make the same request when they agree in every member but `id`, `issuedAt`, `expiresAt` and `proof`. A *consumer* performs the operation at most once per key, answers the same request with the recorded outcome, refuses a different request with `idempotencyKeyReused`, refuses with `idempotencyOutcomeUnknown` where it cannot tell whether an earlier attempt took effect, and keeps the record through restarts until the last document under the key could no longer be accepted.
+
+* **A duplicate of a keyed operation is answered with its original outcome ([Consumer Requirements](#consumer-requirements), *Disposition of a duplicate*).** Returning the previous result to a duplicate was a **SHOULD**. Where the duplicate carries a key the *consumer* must honor, it is now a **MUST**: the *consumer* holds the outcome under item 14 anyway, and an honest redelivery refused or left unanswered tells its *producer* an operation failed when it did not. Unkeyed duplicates keep the **SHOULD**, and a different document under an accepted `id` is still refused with `idConflict`.
+
+* **Two new standard error codes ([Standard Error Codes](#standard-error-codes)).** `idempotencyKeyReused` (same key, different request) and `idempotencyOutcomeUnknown` (an earlier attempt's outcome was not recorded) refuse the key, not the request. Each is distinct from `idConflict`, which remains the refusal for the same `id` with different content, because the *producer*'s next step differs for each.
+
+* **Delivery mode ([Specification Requirements](#specification-requirements) item 24).** A specification may declare `delivery: synchronous` or `delivery: asynchronous`; absent means `synchronous`. For an `asynchronous` task a *consumer* honors `expiresAt` rather than refusing the document under its maximum age, and may bound it by an expiry horizon that it applies in place of a later expiry rather than refusing the document. For a `synchronous` task it may end acceptance at its maximum age. *Bounding the record* now refers to these bounds.
+
+* **Retry class ([Specification Requirements](#specification-requirements) item 25).** A specification may declare `retryClass` as `none`, `harmless` or `duplicating`; absent means `duplicating`. The class grades what a repeat costs, separately from the side-effect class, and decides whether a *consumer* must honor keys. It does not disapply item 11; the prose declaration that repeated execution is safe is still the only thing that does, and is barred for a `duplicating` task.
+
+* **Retrying in a new document ([Retry Semantics](#retry-semantics), [Document Lifecycle](#document-lifecycle)).** A *producer* that delivers an operation again in a new document carries the original's key and every compared member unchanged, and must not do so for an unkeyed `duplicating` task. A new document under a bound key is treated as a re-arrival of the document that bound it.
+
+* **The term *idempotency key*** is added to the terminology, and Appendix A now targets 0.8.0 and declares its delivery mode and retry class.
+
+* **Companion changes in the registry.** What remains is to publish a 0.8 framework envelope schema, adding `idempotencyKey` with the bound of `id`; to publish a new `trust-task-error` version whose closed list of standard codes gains `idempotencyKeyReused` and `idempotencyOutcomeUnknown`; to validate the `delivery` and `retryClass` front-matter keys, and the rule that `retryClass: none` requires `sideEffects.level: none`, in the registry build; and to bring the `acl/change-role/0.1` entry into line with [Appendix A](#appendix-a-example-trust-task-specification).
 
 #### Framework version 0.7.0
 
