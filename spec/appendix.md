@@ -144,7 +144,7 @@ Both codes are namespaced under the emitting specification's own slug, per rule 
 
 This document carries a `proof` member because the specification declares `proof` as **REQUIRED** in [Front Matter](#front-matter). A [[ref: consumer]]:
 
-1. Matches the document's `type` against the *Type URIs* it supports, dereferencing it where needed, to learn the *target framework version* (`0.8.0`), and fetches the framework schema at `https://trusttasks.org/spec/trust-task/0.7.0`. The outer document structure is validated against it.
+1. Matches the document's `type` against the *Type URIs* it supports, dereferencing it where needed, to learn the *target framework version* (`0.8.0`), and fetches the framework schema at `https://trusttasks.org/spec/trust-task/0.8.0`. The outer document structure is validated against it.
 2. Fetches the payload schema at the same `type` URI under content negotiation for `application/schema+json`. The `payload` is validated against it.
 3. Verifies the `proof` per [Proof](#proof) against the *VID* in `issuer`.
 4. Confirms `recipient` matches the consumer's own *VID*, and that `issuedAt` does not lie in the consumer's own future beyond its skew tolerance. This document declares no `expiresAt`; where one is present it is checked here too.
