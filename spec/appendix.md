@@ -173,6 +173,8 @@ This revision is **additive**. Every document conforming to 0.7.0 still conforms
 
 * **Retrying in a new document ([Retry Semantics](#retry-semantics), [Document Lifecycle](#document-lifecycle)).** A *producer* that delivers an operation again in a new document carries the original's key and every compared member unchanged, and must not do so for an unkeyed `duplicating` task. A new document under a bound key is treated as a re-arrival of the document that bound it.
 
+* **A key newer than the cached document ([Proof Purpose and Verification Relationship](#proof-purpose-and-verification-relationship)).** A *consumer* whose cached controller document does not list a verification method **SHOULD** resolve the document again, once and with a limit per identifier, before it rejects the proof. Without that, an *issuer* that adds a signing key is refused by each *consumer* until its cached copy expires, and under the published-algorithm rule it cannot leave the new key out.
+
 * **The term *idempotency key*** is added to the terminology, and Appendix A now targets 0.8.0 and declares its delivery mode and retry class.
 
 * **Companion changes in the registry.** What remains is to publish a 0.8 framework envelope schema, adding `idempotencyKey` with the bound of `id`; to publish a new `trust-task-error` version whose closed list of standard codes gains `idempotencyKeyReused` and `idempotencyOutcomeUnknown`; to validate the `delivery` and `retryClass` front-matter keys, and the rule that `retryClass: none` requires `sideEffects.level: none`, in the registry build; and to bring the `acl/change-role/0.1` entry into line with [Appendix A](#appendix-a-example-trust-task-specification).
