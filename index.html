@@ -811,6 +811,7 @@ customElements.define("slide-panels",class extends HTMLElement{static get observ
 <li>Reject the <code>proof</code> unless the verification method appears in the verification relationship named by <code>proofPurpose</code>, either by reference or embedded by value. A reference is resolved before comparison: a relative reference such as <code>#key-1</code> is resolved against the controller document’s identifier, and the method it names is taken from the document’s <code>verificationMethod</code> set. A reference <strong>MUST NOT</strong> be resolved to a verification method embedded under a different relationship, since that method is defined for that relationship alone. A verification method that appears only under another relationship, or only under <code>verificationMethod</code>, is not authorized for the purpose.</li>
 </ol>
 <p>Where a DID method defines the relationships of a key implicitly rather than listing them, the relationships the method’s resolution defines are the ones checked. For example, the single signing key of a <code>did:key</code> is authorized for <code>authentication</code>, <code>assertionMethod</code>, <code>capabilityInvocation</code> and <code>capabilityDelegation</code>, and the key-agreement key derived from it is authorized for <code>keyAgreement</code> only.</p>
+<p><strong>A verification method the cached document does not list.</strong> A <em>consumer</em> may hold a copy of the controller document that is older than the key. An <em>issuer</em> that has just added a key, and signs with it, is then refused for as long as the copy lasts, although its proof is good. So where the <em>consumer</em> checked against a cached copy, and that copy does not list the verification method, or does not list it under the relationship <code>proofPurpose</code> names, the <em>consumer</em> <strong>SHOULD</strong> resolve the controller document again, past its cache, and check once more before it rejects the <code>proof</code>. It <strong>SHOULD</strong> do this at most once for a document, and <strong>SHOULD</strong> limit how often it does so for one identifier, because anyone can send a document that names a method which does not exist. In a proof set, one new resolution serves every member.</p>
 <p>A failure under this section is a failed verification, and the <em>consumer</em> rejects the document with <code>proofInvalid</code> (<a href="#consumer-requirements">Consumer Requirements</a> item 7).</p>
 <p><strong>Which purpose a producer signs with.</strong> A <em>producer</em> <strong>MUST</strong> set <code>proofPurpose</code> to a relationship under which its own controller document lists the signing key. A <em>producer</em> <strong>SHOULD</strong> sign a <em>Trust Task document</em> with <code>proofPurpose</code> <code>authentication</code>. The proof of a <em>Trust Task document</em> shows that the <em>party</em> controlling the <code>issuer</code> identifier produced the document, whether it is a request, a response, or an instruction, and that is what the <code>authentication</code> relationship authorizes a key to show. <code>assertionMethod</code> authorizes a key to make attestations that a third party may rely on in its own right. A <em>producer</em> <strong>SHOULD NOT</strong> sign a <em>Trust Task document</em> with <code>assertionMethod</code> unless the governing <em>Trust Task specification</em> defines the document’s proof as such an attestation (<a href="#specification-requirements">Specification Requirements</a> item 8). A key an <em>issuer</em> keeps for its day-to-day operation is then never required to hold attestation authority.</p>
 <p>The rules above do not depend on which purpose a <em>producer</em> chose: a <em>consumer</em> checks the relationship the <code>proof</code> names. A <em>Trust Task specification</em> <strong>MAY</strong> require a particular <code>proofPurpose</code> for its documents, stating it with its proof requirement, and a <em>consumer</em> <strong>MAY</strong> apply such a requirement as local policy. During a migration an <em>issuer</em> can therefore list a key under both relationships, so that proofs made before and after the change both verify.</p>
@@ -2898,6 +2899,9 @@ urn:example:tasks:binding:&lt;slug-segments&gt;:&lt;MAJOR.MINOR&gt;
 <p><strong>Retrying in a new document (<a href="#retry-semantics">Retry Semantics</a>, <a href="#document-lifecycle">Document Lifecycle</a>).</strong> A <em>producer</em> that delivers an operation again in a new document carries the original’s key and every compared member unchanged, and must not do so for an unkeyed <code>duplicating</code> task. A new document under a bound key is treated as a re-arrival of the document that bound it.</p>
 </li>
 <li>
+<p><strong>A key newer than the cached document (<a href="#proof-purpose-and-verification-relationship">Proof Purpose and Verification Relationship</a>).</strong> A <em>consumer</em> whose cached controller document does not list a verification method <strong>SHOULD</strong> resolve the document again, once and with a limit per identifier, before it rejects the proof. Without that, an <em>issuer</em> that adds a signing key is refused by each <em>consumer</em> until its cached copy expires, and under the published-algorithm rule it cannot leave the new key out.</p>
+</li>
+<li>
 <p><strong>The term <em>idempotency key</em></strong> is added to the terminology, and Appendix A now targets 0.8.0 and declares its delivery mode and retry class.</p>
 </li>
 <li>
@@ -3242,15 +3246,15 @@ This work is licensed under a Creative Commons Attribution 4.0 International Lic
                 </div>
             </div>
             <hr id="external-ref-changes-divider" style="display: none;">
-            <p class="d-none ps-3 pe-3" id="w3c-state">W3C Recommendation, 23 December 2026</p>
+            <p class="d-none ps-3 pe-3" id="w3c-state">W3C Recommendation, 28 December 2026</p>
             <!-- Build Information Section -->
             <div class="ps-3 pe-3">
                 <p class="mb-2 fw-bold">Build Information:</p>
                 <div id="build-info" class="small text-muted">
                     <div class="d-flex align-items-center mb-1">
                         <i class="bi bi-calendar-event me-2" aria-hidden="true"></i>
-                        <time class="timestamp" datetime="2026-12-23T15:33:23.346Z">
-                            Generated: 2026-12-23T15:33:23.346Z
+                        <time class="timestamp" datetime="2026-12-28T16:15:50.434Z">
+                            Generated: 2026-12-28T16:15:50.434Z
                         </time>
                     </div>
                     <div class="d-flex align-items-center mb-1">
